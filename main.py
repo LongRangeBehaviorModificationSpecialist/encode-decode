@@ -162,7 +162,7 @@ class Main:
         )
         if item is None:
             c.print(
-                f"[{self.config.warning_color}][red1] Unknown choice → "
+                f"[{self.config.warning_color}][red1] Unknown choice => "
                 f"{escape(selection)}. Please enter a valid option, '?' for "
                 "help or 'Q' to exit."
             )
@@ -176,19 +176,19 @@ class Main:
 
         handler = self._get_handler_by_name(item.handler_name)
         if handler is None:
-            c.print(f"[bright_red]Handler not found → {item.handler_name}")
+            c.print(f"[bright_red]Handler not found => {item.handler_name}")
             return True
 
         try:
             handler()
         except ValueError as err:
-            c.print(f"[red1]Validation Error → {escape(str(err))}")
+            c.print(f"[red1]Validation Error => {escape(str(err))}")
             c.print("[dim]Check the input format and try again.")
             # Back to the menu instead of exiting
             return True
         except Exception as err:
             c.print(
-                f"[red1]Unexpected Error → {type(err).__name__}: "
+                f"[red1]Unexpected Error => {type(err).__name__}: "
                 f"{escape(str(err))}"
             )
             c.print("[bright_yellow]Full traceback below:")
@@ -261,5 +261,5 @@ if __name__ == "__main__":
         )
         sys.exit(0)
     except Exception as e:
-        c.print(f"[bright_red]Unexpected error → {escape(str(e))}")
+        c.print(f"[bright_red]Unexpected error => {escape(str(e))}")
         sys.exit(1)

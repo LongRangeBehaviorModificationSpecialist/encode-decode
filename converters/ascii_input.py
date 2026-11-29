@@ -89,7 +89,7 @@ class Ascii:
                 elif mode == "replace":
                     sanitized.append("?")
                 else:
-                    raise ValueError(f"Non-ASCII character → '{char}'")
+                    raise ValueError(f"Non-ASCII character => '{char}'")
         return ''.join(sanitized)
 
 
