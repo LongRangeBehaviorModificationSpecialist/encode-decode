@@ -1,8 +1,12 @@
-# !/usr/bin/env python3
+#!/usr/bin/env python3
 
 import sys
+import traceback
+from typing import Callable, Optional
+
 from rich import box
 from rich.console import Console
+from rich.markup import escape
 from rich.prompt import Prompt
 from rich.table import Table
 from rich.traceback import install
@@ -23,7 +27,12 @@ from versions import (
     get_version_string
 )
 
-from ui.config import AppConfig, get_main_menu_text, get_exit_message
+from ui.config import (
+    AppConfig,
+    get_main_menu_text,
+    get_help_text,
+    get_exit_message,
+)
 
 from results import Results
 
@@ -67,14 +76,16 @@ class Main:
         }
 
 
-    def _get_handler_by_name(self, handler_name: str) -> None:
-        """Resolve handler name to actual object."""
-        # Parse "module.method" format
+    def _get_handler_by_name(self, handler_name: str) -> Optional[Callable]:
+        """Resolve a "converter.method" handler name to a callable."""
         parts = handler_name.rsplit(".", 1)
-        if len(parts) == 2:
-            module_name, method_name = parts
-            return getattr(self._handlers.get(module_name), method_name, None)
-        return None
+        if len(parts) != 2:
+            return None
+        module_name, method_name = parts
+        target = self._handlers.get(module_name)
+        if target is None:
+            return None
+        return getattr(target, method_name, None)
 
 
     def display_main_menu(self) -> None:
@@ -112,6 +123,14 @@ class Main:
         c.print(menu_table)
 
 
+    def display_help(self) -> None:
+        """Show every menu option with its description."""
+        c.print(f"\n[{self.config.title_color}]Help")
+        for line in get_help_text(self.config):
+            c.print(line)
+        c.print()
+
+
     def handle_selection(self, selection: str) -> bool:
         """Process user's menu selection.
 
@@ -123,68 +142,63 @@ class Main:
         """
         normalized = selection.lower().strip()
 
-        # Check for special actions
-        if normalized in self.config.special_actions:
-            action = self.config.special_actions[normalized]
-            if action == "EXIT":
-                c.print(get_exit_message(self.config))
-                return False
-
-        # Check for valid menu item
-        if normalized not in [k.lower() for k in self.config.menu_items.keys()]:
-            c.print(
-                f"[{self.config.warning_color}][red1] Unknown choice → "
-                f"{selection}. Please enter a valid option or 'Q' to exit."
-            )
-            # Continue loop
+        # Special actions (exit / help)
+        action = self.config.special_actions.get(normalized)
+        if action == "EXIT":
+            c.print(get_exit_message(self.config))
+            return False
+        if action == "HELP":
+            self.display_help()
             return True
 
-        # Find the matching case-insensitive key
-        actual_key = None
-        for key in self.config.menu_items.keys():
-            if key.lower() == normalized:
-                actual_key = key
-                break
+        # Case-insensitive menu lookup
+        item = next(
+            (
+                menu_item
+                for key, menu_item in self.config.menu_items.items()
+                if key.lower() == normalized
+            ),
+            None,
+        )
+        if item is None:
+            c.print(
+                f"[{self.config.warning_color}][red1] Unknown choice → "
+                f"{escape(selection)}. Please enter a valid option, '?' for "
+                "help or 'Q' to exit."
+            )
+            return True
 
-        if actual_key:
-            item = self.config.menu_items[actual_key]
-            if item.handler_name:
-                handler = self._get_handler_by_name(item.handler_name)
-                if handler:
-                    try:
-                        # Run the converter
-                        handler()
-                        # --- NEW: Continuation Prompt ---
-                        if not self._ask_continue():
-                            c.print(get_exit_message(self.config))
-                            return False
-                        # --- End Continuation Prompt ---
-                    except ValueError as err:
-                        c.print(f"[red1]Validation Error → {err}")
-                        c.print(f"[dim]Input may contain invalid characters.")
-                        # Continue to menu instead of exiting
+        if not item.handler_name:
+            c.print(
+                f"[bright_yellow]No handler configured for '{item.label}'"
+            )
+            return True
 
-                    except Exception as err:
-                        # NEW: Show full traceback for debugging
-                        c.print(
-                            f"[red1]Unexpected Error → {type(err).__name__}: {err}"
-                        )
-                        c.print(f"[bright_yellow]Full traceback below:")
-                        import traceback
-                        c.print(traceback.format_exc())
-                        c.print(f"[dim]Tip: Try simpler input or check the MorseCode module")
+        handler = self._get_handler_by_name(item.handler_name)
+        if handler is None:
+            c.print(f"[bright_red]Handler not found → {item.handler_name}")
+            return True
 
-                        # Continue to menu instead of crashing
-                        if not self._ask_continue():
-                            c.print(get_exit_message(self.config))
-                            return False
+        try:
+            handler()
+        except ValueError as err:
+            c.print(f"[red1]Validation Error → {escape(str(err))}")
+            c.print("[dim]Check the input format and try again.")
+            # Back to the menu instead of exiting
+            return True
+        except Exception as err:
+            c.print(
+                f"[red1]Unexpected Error → {type(err).__name__}: "
+                f"{escape(str(err))}"
+            )
+            c.print("[bright_yellow]Full traceback below:")
+            # escape(): the traceback text can contain [brackets] that Rich
+            # would otherwise try to parse as markup.
+            c.print(escape(traceback.format_exc()))
 
-                else:
-                    c.print(f"[bright_red]Handler not found → {item.handler_name}")
-            else:
-                c.print(f"[bright_yellow]No handler configured for '{item.label}'")
-
-        # Continue loop
+        if not self._ask_continue():
+            c.print(get_exit_message(self.config))
+            return False
         return True
 
 
@@ -219,7 +233,7 @@ class Main:
 
             try:
                 selection = Prompt.ask(
-                    f"\n[{self.config.warning_color}]ENTER CHOICE"
+                    f"\n[{self.config.warning_color}]  ENTER CHOICE"
                 )
 
                 if not self.handle_selection(selection):
@@ -227,8 +241,8 @@ class Main:
 
             except KeyboardInterrupt:
                 c.print(
-                    f"\n\n[{self.config.warning_color}]→ Program interrupted "
-                    "by user..."
+                    f"\n\n[{self.config.warning_color}] => Program "
+                    "interrupted by user..."
                 )
                 c.print(get_exit_message(self.config))
                 sys.exit(0)
@@ -237,18 +251,15 @@ class Main:
                 sys.exit(0)
 
 
-if __name__ != "__main__":
-    pass
-
-
 if __name__ == "__main__":
     try:
         app = Main()
         app.main()
     except KeyboardInterrupt:
-        c.print("\n[bright_yellow]-> Program interrupted by user. Exiting...")
+        c.print(
+            "\n[bright_yellow] => Program interrupted by user. Exiting..."
+        )
         sys.exit(0)
     except Exception as e:
-        c.print(f"[bright_red]Unexpected error → {e}")
+        c.print(f"[bright_red]Unexpected error → {escape(str(e))}")
         sys.exit(1)
-

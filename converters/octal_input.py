@@ -1,8 +1,9 @@
-# !/usr/bin/env python3
+#!/usr/bin/env python3
 
 from results import Results
 from rich.prompt import Prompt
 from rich.traceback import install
+from typing import Dict
 
 
 install(show_locals=True)
@@ -11,55 +12,65 @@ install(show_locals=True)
 class Octal:
 
 
+    def _parse(self, input: str) -> list:
+        """Split the octal text into integers; raise ValueError if bad.
+
+        Accepts numbers separated by spaces or commas; a leading "0o" is
+        allowed.
+        """
+        tokens = input.replace(",", " ").split()
+        if not tokens:
+            raise ValueError("Input can not be empty.")
+        values = []
+        for token in tokens:
+            digits = token[2:] if token.lower().startswith("0o") else token
+            if not digits or any(ch not in "01234567" for ch in digits):
+                raise ValueError(
+                    f"'{token}' is not a valid octal number (digits 0-7 only)."
+                )
+            values.append(int(digits, 8))
+        return values
+
+
     def octal_to_binary(self, input: str) -> str:
         """Converts an octal string to binary.
 
         Args:
-            input_string: A string of octal numbers.
+            input: A string of octal numbers.
 
         Returns:
             The binary equivalent of the octal numbers.
         """
-        octal_list = input.split()
-        binary_results = []
-        for n in octal_list:
-            # Convert octal string to decimal integer
-            decimal_val = int(n, 8)
-            # Convert decimal to binary
-            # [2:] removes the '0b' prefix, zfill(8) ensures 8-bit padding
-            binary_val = bin(decimal_val)[2:].zfill(8)
-            binary_results.append(binary_val)
-        return " ".join(binary_results)
+        # zfill(8) ensures at least 8-bit padding
+        return " ".join(bin(n)[2:].zfill(8) for n in self._parse(input))
 
 
     def octal_to_decimal(self, input: str) -> str:
         """Converts an octal string to a decimal integer.
 
         Args:
-            input_string: A string of octal numbers.
+            input: A string of octal numbers.
 
         Returns:
             The decimal equivalent of the octal numbers.
         """
-        decimal_vals = [int(num, 8) for num in input.split()]
-        return " ".join(map(str, decimal_vals))
+        return " ".join(str(n) for n in self._parse(input))
 
 
     def octal_to_hexadecimal(self, input: str) -> str:
         """Converts an octal string to hexadecimal.
 
         Args:
-            input_string: A string of octal numbers.
+            input: A string of octal numbers.
 
         Returns:
             The hexadecimal representation of the octal numbers.
         """
-        octal_list = input.split()
-        hex_number = [hex(int(num, 8))[2:].upper() for num in octal_list]
-        return " ".join(hex_number)
+        # Pad to two digits so it matches the other converters (08, not 8)
+        return " ".join(f"{n:02X}" for n in self._parse(input))
 
 
-    def make_data_dict(self, input: str) -> dict:
+    def make_data_dict(self, input: str) -> Dict[str, str]:
         results = {}
         results["Input Type"] = "Octal"
         results["Input Value"] = f"{input}"
@@ -71,7 +82,7 @@ class Octal:
 
     def run_octal_convert(self) -> None:
         input = Prompt.ask(
-            f"[white][-] Enter the data you want to convert"
+            f"\n[white]  [-] Enter the OCTAL data you want to convert"
         )
         results = self.make_data_dict(input=input)
-        Results.print_results_table(self, results_dict=results)
+        Results.print_results_table(results_dict=results)

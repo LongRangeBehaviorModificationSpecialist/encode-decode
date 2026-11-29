@@ -1,15 +1,15 @@
-# !/usr/bin/env python3
+#!/usr/bin/env python3
 
 import base64
 import codecs
 from rich.console import Console
 from rich.prompt import Prompt
 from rich.traceback import install
-import string
 from typing import Dict, Tuple
 
 from results import Results
 from converters.morse_code import MorseCode
+from utils.display_helpers import safe_convert
 
 
 c = Console()
@@ -18,9 +18,10 @@ install(show_locals=True)
 
 class Ascii:
 
-    PRINTABLE_ASCII = set(string.printable)
-    CONTROL_CHARS = set(chr(i) for i in range(32) if chr(i) not in '\t\n\r')
-    WHITESPACE = set(string.whitespace)
+    # Control characters other than tab/newline/return, plus DEL (127)
+    CONTROL_CHARS = (
+        set(chr(i) for i in range(32) if chr(i) not in '\t\n\r') | {chr(127)}
+    )
 
     def __init__(self):
         self.morse_code = MorseCode()
@@ -28,20 +29,24 @@ class Ascii:
 
     def validate_ascii_input(self, input: str) -> Tuple[bool, str]:
         """Comprehensive input validation."""
-        if not input:
-            return False, "Input cannot be empty"
-
         if not isinstance(input, str):
             return False, "Input must be a string"
+
+        if not input:
+            return False, "Input cannot be empty"
 
         issues = []
         for pos, char in enumerate(input):
             code = ord(char)
 
             if code > 127:
-                issues.append(f"Position {pos} → Non-ASCII '{char}' (U+{code:04X})")
+                issues.append(
+                    f"Position {pos} => Non-ASCII '{char}' (U+{code:04X})"
+                )
             elif char in self.CONTROL_CHARS:
-                issues.append(f"Position {pos} → Control character (ord={code})")
+                issues.append(
+                    f"Position {pos} => Control character (ord={code})"
+                )
 
         if issues:
             return False, "; ".join(issues[:3]) + ("..." if len(issues) > 3 else "")
@@ -71,16 +76,18 @@ class Ascii:
                     continue
                 elif mode == "replace":
                     # Replace control chars
-                    sanitized.append('?')
+                    sanitized.append("?")
                 # Strict mode
                 else:
-                    raise ValueError(f"Control character at position → ord({code})")
+                    raise ValueError(
+                        f"Control character at position => ord({code})"
+                    )
             # Non-ASCII characters
             else:
                 if mode == "remove":
                     continue
                 elif mode == "replace":
-                    sanitized.append('?')
+                    sanitized.append("?")
                 else:
                     raise ValueError(f"Non-ASCII character → '{char}'")
         return ''.join(sanitized)
@@ -91,7 +98,9 @@ class Ascii:
         is_valid, error_msg = self.validate_ascii_input(input)
         if not is_valid:
             raise ValueError(error_msg)
-        return base64.b64encode(input.encode("ascii", errors="ignore")).decode()
+        return base64.b64encode(
+            input.encode("ascii", errors="ignore")
+        ).decode()
 
 
     def ascii_to_base32(self, input: str) -> str:
@@ -125,7 +134,9 @@ class Ascii:
         is_valid, error_msg = self.validate_ascii_input(input)
         if not is_valid:
             raise ValueError(error_msg)
-        return " ".join(f"{ord(c):02X}" for c in input)
+        spaced = " ".join(f"{ord(c):02X}" for c in input)
+        not_spaced =  "".join(f"{ord(c):02X}" for c in input)
+        return spaced, not_spaced
 
 
     def ascii_to_rot13(self, input: str) -> str:
@@ -146,24 +157,35 @@ class Ascii:
             results["Base32"] = f"{self.ascii_to_base32(input=input)}"
             results["Binary"] = f"{self.ascii_to_binary(input=input)}"
             results["Decimal"] = f"{self.ascii_to_decimal(input=input)}"
-            results["Hexadecimal"] = f"{self.ascii_to_hexadecimal(input=input)}"
-            results["Rot13"] = f"{self.ascii_to_rot13(input=input)}"
-            results["Morse code"] = (
-                f"{self.morse_code.encode_morse_code(input=input)}"
+            results["Hexadecimal (spaced)"] = (
+                f"{self.ascii_to_hexadecimal(input=input)[0]}"
             )
+            results["Hexadecimal (not spaced)"] = (
+                f"{self.ascii_to_hexadecimal(input=input)[1]}"
+            )
+            results["Rot13"] = f"{self.ascii_to_rot13(input=input)}"
         except ValueError as e:
             results["Validation OK"] = False
             results["error"] = str(e)
+            return results
+
+        # Morse has no code for every ASCII character (e.g. '#', '%', '*'),
+        # so a failure here must not discard the conversions above.
+        results["Morse code"] = safe_convert(
+            self.morse_code.encode_morse_code, input=input
+        )
         return results
 
 
     def run_ascii_convert(self):
         input = Prompt.ask(
-            f"[white][-] Enter the data you want to convert"
+            f"\n[white]  [-] Enter the ASCII data you want to convert"
         )
         try:
             results = self.make_data_dict(input=input)
             Results.print_results_table(results_dict=results)
         except ValueError as err:
-            c.print(f"[bright_red]Validation Error → {err}")
-            c.print("[dim]Tip: Try simpler characters like letters and numbers.")
+            c.print(f"[bright_red]Validation Error => {err}")
+            c.print(
+                "[dim]Tip: Try simpler characters like letters and numbers."
+            )

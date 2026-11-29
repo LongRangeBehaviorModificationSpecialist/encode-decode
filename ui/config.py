@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 from rich.console import Console
-from typing import Dict, List, Callable, Any, Optional
+from typing import Dict, List, Optional
 
 
 c = Console()
@@ -46,7 +46,7 @@ class AppConfig:
     continue_prompt_text: str = "Would you like to return to the main menu?"
     continue_prompt_default: str = "y"
     continue_prompt_choices: List[str] = field(
-        default_factory=lambda: ["y", "n", ""]
+        default_factory=lambda: ["y", "n"]
     )
     show_separator_line: bool = True
 
@@ -72,13 +72,13 @@ class AppConfig:
         ),
         "4": MenuItem(
             key="4",
-            label="From Decimal (Integer)",
+            label="From Decimal Integer",
             description="Convert decimal integer values",
             handler_name="dec_int.run_dec_int_convert"
         ),
         "5": MenuItem(
             key="5",
-            label="From Decimal (String)",
+            label="From Decimal String",
             description="Convert decimal string values",
             handler_name="dec_str.run_dec_str_convert"
         ),
@@ -96,41 +96,59 @@ class AppConfig:
         ),
         "8": MenuItem(
             key="8",
-            label="Rotate String (Caesar Cipher)",
-            description="Apply ROT cipher to strings",
-            handler_name="rot_str.rotate_string"
+            label="From Morse Code [Only to Ascii]",
+            description="Decode Morse code to plain text",
+            handler_name="morse_code.run_morse_code_convert"
         ),
         "9": MenuItem(
             key="9",
-            label="From Morse Code -> ASCII",
-            description="Decode Morse code to plain text",
-            handler_name="morse_code.run_morse_code_convert"
+            label="Rotate String [Caesar Cipher]",
+            description="Apply ROT cipher to strings",
+            handler_name="rot_str.rotate_string"
         ),
     })
 
     # Special actions (exit, help, etc.)
+    # Keys are lower-case: user input is lower-cased before the lookup.
     special_actions: Dict[str, str] = field(default_factory=lambda: {
         "q": "EXIT",
-        "Q": "EXIT",
         "?": "HELP",
         "h": "HELP",
-        "H": "HELP"
     })
+
+
+def _menu_sort_key(key: str):
+    """Sort numeric keys numerically ("2" before "10"), then any others."""
+    return (0, int(key), key) if key.isdigit() else (1, 0, key)
 
 
 def get_main_menu_text(config: AppConfig) -> List[str]:
     """Build the main menu text lines from configuration."""
     lines = []
 
-    for key in sorted(config.menu_items.keys()):
+    for key in sorted(config.menu_items.keys(), key=_menu_sort_key):
         item = config.menu_items[key]
         lines.append(f"[white][{key}] {item.label}")
 
     return lines
 
 
+def get_help_text(config: AppConfig) -> List[str]:
+    """Build the help text lines (label + description) from configuration."""
+    lines = []
+
+    for key in sorted(config.menu_items.keys(), key=_menu_sort_key):
+        item = config.menu_items[key]
+        description = item.description or "No description available."
+        lines.append(f"[white][{key}] {item.label} - [dim]{description}")
+
+    lines.append("[white]Q - Quit the program")
+    lines.append("[white]? or H - Show this help")
+    return lines
+
+
 def get_exit_message(config: AppConfig) -> str:
-    """Return exit confirmation message."""
+    """Return exit confirmation message (the caller prints it)."""
     return c.print(
-        f"\n[{config.exit_text_color}]-> Exiting {config.app_name}... Goodbye!\n"
+        f"\n[{config.exit_text_color}] => Exiting {config.app_name}... Goodbye!\n"
     )

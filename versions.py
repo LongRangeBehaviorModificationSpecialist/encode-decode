@@ -1,9 +1,9 @@
 """Application version and metadata management."""
 
 # Single source of truth for version info
-__version__ = "0.5.6"
+__version__ = "0.5.7"
 __author__ = "mikes"
-__last_updated__ = "08-Aug-2026"
+__last_updated__ = "29-Nov-2026"
 __license__ = "MIT"
 __description__ = "DATA CONVERTER & ENCODER Utility"
 
