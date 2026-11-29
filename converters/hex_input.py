@@ -27,13 +27,13 @@ def handle_exceptions(func):
         except TypeError as e:
             return (
                 f"[Error Handled] {hex_str} caused a TypeError in "
-                f"'{func.__name__}' -> {e}."
+                f"'{func.__name__}' => {e}."
             )
         except ValueError as e:
             hex_str = args[0] if args else "Unknown Input"
             return (
                 f"[Error Handled] {hex_str} caused a ValueError in "
-                f"'{func.__name__}' -> {e}."
+                f"'{func.__name__}' => {e}."
             )
         except UnicodeDecodeError:
             return (
@@ -41,7 +41,7 @@ def handle_exceptions(func):
                 "that cannot be read as text."
             )
         except Exception as e:
-            return f"[Error Handled] An unexpected error occurred -> {e}"
+            return f"[Error Handled] An unexpected error occurred => {e}"
     return wrapper
 
 
@@ -52,11 +52,28 @@ class Hexadecimal:
         self.morse_code = MorseCode()
 
 
+    def hex_to_big_endian(self, input: str) -> str:
+        """Reinterpret a little-endian hex value as big-endian.
+
+        Reverses the byte order (pairs of hex digits). An odd digit count
+        is padded with a leading zero, which does not change the value,
+        since it must represent whole bytes to have an endianness at all.
+        """
+        hex_str = self.clean_hex_input(input)
+        if len(hex_str) % 2 != 0:
+            hex_str = "0" + hex_str
+        raw = bytes.fromhex(hex_str)
+        return raw[::-1].hex()
+
+
     def clean_hex_input(self, input: str) -> str:
         """Normalise and validate hex text; return just the hex digits.
 
         Accepts "48656c6c6f", "48 65 6C", "0x48 0x65", "48:65:6c" and
-        "0x48656c6c6f". Raises ValueError for anything else.
+        "0x48656c6c6f".
+
+        Raises:
+            ValueError for anything else.
         """
         hex_str = input.strip().lower()
         # 'x' is not a hex digit, so every "0x" is a prefix (also per byte)
@@ -101,7 +118,8 @@ class Hexadecimal:
 
     @handle_exceptions
     def hex_to_base32(self, input: str) -> str:
-        pass
+        """Converts a hexadecimal string to its base32 representation."""
+        return base64.b32encode(self._to_bytes(input)).decode("utf-8")
 
 
     @handle_exceptions
@@ -156,6 +174,7 @@ class Hexadecimal:
         # as a number even though it cannot be shown as bytes or text.
         results["ascii"] = safe_convert(self.hex_to_ascii, input)
         results["base64"] = safe_convert(self.hex_to_base64, input)
+        results["base32"] = safe_convert(self.hex_to_base32, input)
         results["binary"] = safe_convert(self.hex_to_binary, input)
 
         for key, value in self.hex_to_decimal(input).items():
@@ -169,5 +188,13 @@ class Hexadecimal:
         input = Prompt.ask(
             f"\n[white]  [-] Enter the HEX data you want to convert"
         )
-        results = self.make_data_dict(input=input)
+        endianness = Prompt.ask(
+            "[white]  [-] How should the value be read ([BE] Big Endian "
+            "or [LE] Little Endian)?",
+            choices=["be", "le"],
+            default="be",
+        )
+        if endianness == "le".strip().lower():
+            input = self.hex_to_big_endian(input)
+        results = self.make_data_dict(input=input.upper())
         Results.print_results_table(results_dict=results)

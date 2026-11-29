@@ -45,9 +45,10 @@ class TestEveryMenuHandlerRuns(unittest.TestCase):
             with self.subTest(handler=name):
                 handler = app._get_handler_by_name(name)
                 self.assertIsNotNone(handler)
-                with mock.patch("rich.prompt.Prompt.ask", side_effect=list(answers)), \
-                     mock.patch("rich.prompt.IntPrompt.ask", side_effect=[int(answers[-1])] if name.startswith("rot") else []), \
-                     mock.patch("results.c.print"):
+                with mock.patch("rich.prompt.Prompt.ask",
+                                side_effect=list(answers)), \
+                    mock.patch("rich.prompt.IntPrompt.ask", side_effect=[int(answers[-1])] if name.startswith("rot") else []), \
+                    mock.patch("results.c.print"):
                     handler()  # must not raise
 
 

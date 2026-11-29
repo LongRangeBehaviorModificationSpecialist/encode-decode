@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 """Display helper functions for safe output formatting."""
 
 from typing import Callable, Optional
@@ -47,4 +49,4 @@ def safe_convert(func: Callable[..., str], *args, **kwargs) -> str:
     try:
         return str(func(*args, **kwargs))
     except ValueError as err:
-        return f"(not available: {err})"
+        return f"(Not Available => {err})"
