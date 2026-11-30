@@ -46,6 +46,22 @@ class Main:
 
 
     def __init__(self) -> None:
+        """Initialise the application, its configuration and all converters.
+
+        Loads the AppConfig, copies the version metadata from versions.py,
+        creates one instance of every converter class, and builds the
+        '_handlers' lookup that maps the handler prefix used in ui/config.py
+        (for example "hexadecimal" in "hexadecimal.run_hex_convert") to
+        the converter object that owns the method.
+
+        Attributes:
+            config (AppConfig): Menu items, colours, prompts and special
+                actions.
+            'ascii', 'base64', 'binary', 'dec_int', 'dec_str', 'hexadecimal',
+            'octal', 'morse_code', and 'rot_str': One instance of each
+            converter class.
+            _handlers (dict): Handler prefix -> converter instance.
+        """
         self.config = AppConfig()
         self._author = __author__
         self._version = __version__
@@ -77,7 +93,27 @@ class Main:
 
 
     def _get_handler_by_name(self, handler_name: str) -> Optional[Callable]:
-        """Resolve a "converter.method" handler name to a callable."""
+        """Resolve a "converter.method" handler name to a callable.
+
+        The name comes from MenuItem.handler_name in ui/config.py.  It is
+        split at the last dot into a converter key (looked up in
+        self._handlers) and a method name (looked up on that converter).
+
+        Args:
+            handler_name (str): Handler name such as
+                "binary.run_binary_convert".
+
+        Returns:
+            Optional[Callable]: The bound method, or None if the name has
+            no dot, the converter key is unknown, or the converter has no
+            method with that name.
+
+        Example:
+            >>> Main()._get_handler_by_name("octal.run_octal_convert").__name__
+            'run_octal_convert'
+            >>> Main()._get_handler_by_name("nope.run") is None
+            True
+        """
         parts = handler_name.rsplit(".", 1)
         if len(parts) != 2:
             return None
@@ -89,7 +125,16 @@ class Main:
 
 
     def display_main_menu(self) -> None:
-        """Render the main menu using configuration."""
+        """Render the main menu as a Rich table.
+
+        The table title shows the application name and version, the caption
+        shows the author and last-updated date, and the rows are the prompt
+        text followed by one line per menu item (see get_main_menu_text).
+        The table is printed to the console.
+
+        Returns:
+            None
+        """
         menu_table = Table(
             title=(
                 f"[{self.config.title_color}]\n{self.config.app_name}, "
@@ -124,7 +169,16 @@ class Main:
 
 
     def display_help(self) -> None:
-        """Show every menu option with its description."""
+        """Print every menu option together with its description.
+
+        Shown when the user types '?', 'h', or 'H' at the main menu.  The
+        text comes from get_help_text, so the help always matches the
+        configured menu, and it also explains the Q (quit) and ? / H (help)
+        commands.
+
+        Returns:
+            None
+        """
         c.print(f"\n[{self.config.title_color}]Help")
         for line in get_help_text(self.config):
             c.print(line)
@@ -132,13 +186,29 @@ class Main:
 
 
     def handle_selection(self, selection: str) -> bool:
-        """Process user's menu selection.
+        """Process one entry typed at the main menu.
+
+        Steps:
+            1. Normalise the text (strip whitespace, lower-case).
+            2. 'q' prints the goodbye message and exits; '?' and 'h' show
+                the help screen.
+            3. Anything else is matched, case-insensitively, against the menu
+                keys.  An unknown entry prints a warning and returns to the
+                menu.
+            4. The selected converter's handler is run.  A ValueError (bad
+                user input) prints a "Validation Error" message and returns
+                to the menu without asking to continue.  Any other exception
+                prints the error and its traceback and then falls through to
+                step 5.
+            5. After a successful run (or an unexpected error) the user is
+                asked whether to return to the main menu.
 
         Args:
-            selection: The user's input
+            selection (str): The raw text the user typed.
 
         Returns:
-            True if program should continue, False if it should exit.
+            bool: True if the program should keep running (show the menu
+                again), False if it should exit.
         """
         normalized = selection.lower().strip()
 
@@ -203,7 +273,17 @@ class Main:
 
 
     def _ask_continue(self) -> bool:
-        """Ask user if they want to continue to main menu."""
+        """Ask whether the user wants to return to the main menu.
+
+        Prints an optional separator line, then prompts using the text,
+        choices and default defined in AppConfig ('y' / 'n', default 'y').
+        [Ctrl + C] or end-of-input at this prompt is treated as "no".
+
+        Returns:
+            bool: True if the user answered yes (or pressed Enter to accept
+                the default); False if they answered no or interrupted the
+                prompt.
+        """
         if self.config.show_separator_line:
             c.print("\n\n[dim]" + "-" * 45)
 
@@ -223,10 +303,16 @@ class Main:
 
 
     def main(self) -> None:
-        """Main application controller for the DATA CONVERTER utility.
+        """Run the main menu loop until the user quits.
 
-        Orchestrates input/output operations and manages converter subsystems.
-        Provides menu-driven interface for various encoding/decoding operations.
+        Repeatedly shows the menu, reads a choice and passes it to
+        handle_selection.  The loop ends when handle_selection returns False.
+        [Ctrl + C] prints an interruption message and the goodbye text, then
+        exits with status 0.  End-of-input (EOF) prints a short message and
+        exits with status 0.
+
+        Returns:
+            None
         """
         while True:
             self.display_main_menu()

@@ -17,7 +17,11 @@ class MenuItem:
     handler_name: Optional[str] = None  # Name of method to call
 
     def __post_init__(self):
-        # Validate key is string and non-empty
+        """Validate the menu item after the dataclass fields are set.
+
+        Raises:
+            ValueError: If 'key' is not a string or is empty or blank.
+        """
         if not isinstance(self.key, str) or not self.key.strip():
             raise ValueError("Menu item key must be a non-empty string")
 
@@ -118,12 +122,38 @@ class AppConfig:
 
 
 def _menu_sort_key(key: str):
-    """Sort numeric keys numerically ("2" before "10"), then any others."""
+    """Return a sort key that orders menu keys naturally.
+
+    Numeric keys sort by their numeric value (so "2" comes before "10")
+    and come before non-numeric keys, which sort alphabetically.
+
+    Args:
+        key (str): A menu key such as "3" or "A".
+
+    Returns:
+        tuple: '(group, number, key)', suitable for 'sorted(..., key=...)'.
+
+    Example:
+        >>> sorted(["10", "2", "A", "1"], key=_menu_sort_key)
+        ['1', '2', '10', 'A']
+    """
     return (0, int(key), key) if key.isdigit() else (1, 0, key)
 
 
 def get_main_menu_text(config: AppConfig) -> List[str]:
-    """Build the main menu text lines from configuration."""
+    """Build the menu lines shown in the main menu.
+
+    Args:
+        config (AppConfig): Configuration holding the menu items.
+
+    Returns:
+        List[str]: One Rich-markup line per menu item, in natural key
+            order, in the form "[white][1] From ASCII".
+
+    Example:
+        >>> get_main_menu_text(AppConfig())[0]
+        '[white][1] From ASCII'
+    """
     lines = []
 
     for key in sorted(config.menu_items.keys(), key=_menu_sort_key):
@@ -134,7 +164,17 @@ def get_main_menu_text(config: AppConfig) -> List[str]:
 
 
 def get_help_text(config: AppConfig) -> List[str]:
-    """Build the help text lines (label + description) from configuration."""
+    """Build the lines shown by the help screen.
+
+    Args:
+        config (AppConfig): Configuration holding the menu items.
+
+    Returns:
+        List[str]: One line per menu item (key, label and description, in
+        natural key order) followed by lines explaining the Q and ? / H
+        commands.  An item without a description shows "No description
+        available."
+    """
     lines = []
 
     for key in sorted(config.menu_items.keys(), key=_menu_sort_key):
@@ -148,7 +188,20 @@ def get_help_text(config: AppConfig) -> List[str]:
 
 
 def get_exit_message(config: AppConfig) -> str:
-    """Return exit confirmation message (the caller prints it)."""
+    """Return the goodbye message as a Rich-markup string.
+
+    This function only builds the text; the caller prints it.
+
+    Args:
+        config (AppConfig): Supplies the exit text colour and the app name.
+
+    Returns:
+        str: The formatted message.
+
+    Example:
+        >>> "Goodbye" in get_exit_message(AppConfig())
+        True
+    """
     return c.print(
         f"\n[{config.exit_text_color}] => Exiting {config.app_name}... Goodbye!\n"
     )

@@ -73,7 +73,25 @@ class MorseCode:
 
 
     def is_valid_morse(self, input: str) -> str:
-        """Validates that the input contains valid morse code characters."""
+        """Check that text contains only characters allowed in Morse input.
+
+        The allowed characters are '.', '-', '/' (word separator) and
+        space.  Empty or whitespace-only text is not valid.  The dots and
+        dashes themselves are not checked against the Morse table.
+
+        Args:
+            input (str): The text to check.
+
+        Returns:
+            bool: True if the text is non-empty and uses only allowed
+                characters.
+
+        Example:
+            >>> MorseCode().is_valid_morse(".... ..")
+            True
+            >>> MorseCode().is_valid_morse("abc")
+            False
+        """
         if not input or input.isspace():
             return False
         allowed_characters = {".", "-", " ", "/"}
@@ -81,17 +99,28 @@ class MorseCode:
 
 
     def encode_morse_code(self, input: str) -> str:
-        """Conversion from ascii text to Morse Code.
+        """Convert text to Morse code.
+
+        Lower-case input is accepted.  Supported characters are A-Z, 0-9
+        and the punctuation in MORSE_CODE_DICT.  Any run of whitespace
+        (spaces, tabs, newlines) is treated as one word break.
 
         Args:
-            input: ascii text to encode
+            input (str): The text to encode.
 
         Returns:
-            str: Morse Code. One (1) space separates characters and two (2)
-                spaces separate words.
+            str: Morse code with one space between characters and two
+                spaces between words.
 
         Raises:
-            ValueError: if the text contains a character with no Morse code.
+            ValueError: If the text contains a character that has no Morse
+                code.  The message lists the unsupported characters.
+
+        Example:
+            >>> MorseCode().encode_morse_code("SOS")
+            '... --- ...'
+            >>> MorseCode().encode_morse_code("HI THERE")
+            '.... ..  - .... . .-. .'
         """
         unsupported = sorted(
             {ch for ch in input.upper() if not ch.isspace()
@@ -112,17 +141,27 @@ class MorseCode:
 
 
     def decode_morse_code(self, input: str) -> str:
-        """Conversion from Morse Code value to ascii.
+        """Convert Morse code to text.
+
+        One space separates characters.  Two or more spaces, or a '/',
+        separate words. Leading and trailing spaces are ignored.
 
         Args:
-            input: Morse code string to convert. One (1) space separates
-                characters; two or more spaces, or a "/", separate words.
+            input (str): Morse code using '.', '-', '/' and spaces.
 
         Returns:
-            str: ascii encoded string
+            str: The decoded text (upper-case letters).
 
         Raises:
-            ValueError: for empty input, bad characters or an unknown code.
+            ValueError: If the input is empty, contains other characters,
+                or contains a dot-dash sequence that is not in the Morse
+                table (the message names it).
+
+        Example:
+            >>> MorseCode().decode_morse_code(".... ..  .-")
+            'HI A'
+            >>> MorseCode().decode_morse_code(".... .. / .-")
+            'HI A'
         """
         # Extra space added at the end to access the last morse code
         if not self.is_valid_morse(input):
@@ -146,6 +185,22 @@ class MorseCode:
 
 
     def make_data_dict(self, input: str) -> Dict[str, str]:
+        """Decode Morse code and package the result for display.
+
+        Args:
+            input (str): Morse code entered by the user.
+
+        Returns:
+            dict: An ordered mapping with the keys 'Input Type', 'Input
+                Value', and 'Ascii'.
+
+        Raises:
+            ValueError: If the Morse code is invalid (see decode_morse_code).
+
+        Example:
+            >>> MorseCode().make_data_dict(".... ..")["Ascii"]
+            'HI'
+        """
         results = {}
         results["Input Type"] = "Morse Code"
         results["Input Value"] = f"{input}"
@@ -154,6 +209,16 @@ class MorseCode:
 
 
     def run_morse_code_convert(self):
+        """Prompt for Morse code, convert it and print the results.
+
+        Interactive entry point called from the main menu.  A ValueError
+        raised for bad input is not handled here; it propagates to
+        Main.handle_selection, which prints a "Validation Error" message
+        and returns to the menu.
+
+        Returns:
+            None
+        """
         input = Prompt.ask(
             f"[white]  [-] Enter the MORSE CODE data you want to convert"
         )

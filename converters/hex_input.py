@@ -17,7 +17,6 @@ install(show_locals=True)
 
 def handle_exceptions(func):
     """Defining the error handling decorator."""
-    # Preserves the original function's name and docstring
     @functools.wraps(func)
     def wrapper(self, *args, **kwargs):
         try:
@@ -49,13 +48,18 @@ class Hexadecimal:
 
 
     def __init__(self) -> None:
+        """Create the converter and its Morse-code helper.
+
+        Attributes:
+            morse_code (MorseCode): Used by hex_to_morse_code.
+        """
         self.morse_code = MorseCode()
 
 
     def hex_to_big_endian(self, input: str) -> str:
         """Reinterpret a little-endian hex value as big-endian.
 
-        Reverses the byte order (pairs of hex digits). An odd digit count
+        Reverses the byte order (pairs of hex digits).  An odd digit count
         is padded with a leading zero, which does not change the value,
         since it must represent whole bytes to have an endianness at all.
         """
@@ -67,13 +71,26 @@ class Hexadecimal:
 
 
     def clean_hex_input(self, input: str) -> str:
-        """Normalise and validate hex text; return just the hex digits.
+        """Normalise and validate hexadecimal text, returning just the
+        digits.
 
-        Accepts "48656c6c6f", "48 65 6C", "0x48 0x65", "48:65:6c" and
-        "0x48656c6c6f".
+        Accepted layouts include "48656c6c6f", "48 65 6C", "0x48
+        0x65" and "48:65:6c".  Every '0x' prefix, all whitespace, commas
+        and colons are removed, and the digits are lower-cased.
+
+        Args:
+            input (str): The hex text entered by the user.
+
+        Returns:
+            str: Lower-case hex digits only.
 
         Raises:
-            ValueError for anything else.
+            ValueError: If nothing is left after cleaning, or a character
+                is not a hex digit.
+
+        Example:
+            >>> Hexadecimal().clean_hex_input("0x48 0x65 6C")
+            '48656c'
         """
         hex_str = input.strip().lower()
         # 'x' is not a hex digit, so every "0x" is a prefix (also per byte)
@@ -84,13 +101,29 @@ class Hexadecimal:
         bad = sorted({ch for ch in hex_str if ch not in string.hexdigits})
         if bad:
             raise ValueError(
-                "Not valid hexadecimal. Unexpected: "
+                "Not valid hexadecimal.  Unexpected: "
                 + " ".join(repr(ch) for ch in bad)
             )
         return hex_str
 
 
     def _to_bytes(self, input: str) -> bytes:
+        """Clean hex text and return the bytes it represents.
+
+        Args:
+            input (str): Hex text (see clean_hex_input for accepted layouts).
+
+        Returns:
+            bytes: The decoded bytes.
+
+        Raises:
+            ValueError: If the text is invalid or has an odd number of digits
+                (two digits are needed per byte).
+
+        Example:
+            >>> Hexadecimal()._to_bytes("48 69")
+            b'Hi'
+        """
         hex_str = self.clean_hex_input(input)
         if len(hex_str) % 2 != 0:
             raise ValueError(
@@ -101,8 +134,21 @@ class Hexadecimal:
 
     @handle_exceptions
     def hex_to_ascii(self, input: str) -> str:
-        """Converts a hexadecimal string to its representation in ascii
-        characters.
+        """Convert hex text to a string (the bytes are read as UTF-8).
+
+        Args:
+            input (str): Hex text.
+
+        Returns:
+            str: The decoded text.
+
+        Raises:
+            ValueError: If the hex is invalid, or the bytes are not valid
+                UTF-8 text.
+
+        Example:
+            >>> Hexadecimal().hex_to_ascii("48656c6c6f")
+            'Hello'
         """
         try:
             return self._to_bytes(input).decode("utf-8")
@@ -112,7 +158,21 @@ class Hexadecimal:
 
     @handle_exceptions
     def hex_to_base64(self, input: str) -> str:
-        """Converts a hexadecimal string to its base64 representation."""
+        """Convert hex text to Base64.
+
+        Args:
+            input (str): Hex text.
+
+        Returns:
+            str: The Base64 encoding of the bytes.
+
+        Raises:
+            ValueError: If the hex is invalid.
+
+        Example:
+            >>> Hexadecimal().hex_to_base64("48656c6c6f")
+            'SGVsbG8='
+        """
         return base64.b64encode(self._to_bytes(input)).decode("utf-8")
 
 
@@ -124,19 +184,45 @@ class Hexadecimal:
 
     @handle_exceptions
     def hex_to_binary(self, input: str) -> str:
-        """Converts a hexadecimal string to its binary representation."""
+        """Convert hex text to binary, one 8-bit group per byte.
+
+        Args:
+            input (str): Hex text.
+
+        Returns:
+            str: Space-separated 8-bit binary groups.
+
+        Raises:
+            ValueError: If the hex is invalid.
+
+        Example:
+            >>> Hexadecimal().hex_to_binary("48")
+            '01001000'
+        """
         return " ".join(f"{b:08b}" for b in self._to_bytes(input))
 
 
     @handle_exceptions
     def hex_to_decimal(self, input: str) -> str:
-        """Converts a hex string to signed and unsigned representations.
+        """Convert hex text to signed and unsigned decimal numbers.
+
+        The whole hex string is read as one number.  The signed value uses
+        two's complement with a width of four bits per hex digit entered,
+        so "FF" is -1 but "00FF" is 255.  Odd-length hex is allowed here.
 
         Args:
-            hex_str (str): Hex string (e.g. 'FFFF', '0xFF').
+            input (str): Hex text, for example "FFFF" or "0xFF".
 
         Returns:
-            dict: Contains 'signed' and 'unsigned' representations.
+            dict: '{"Decimal (signed)": str, "Decimal (unsigned)": str}',
+                both formatted with thousands separators.
+
+        Raises:
+            ValueError: If the hex text is invalid.
+
+        Example:
+            >>> Hexadecimal().hex_to_decimal("FF")
+            {'Decimal (signed)': '-1', 'Decimal (unsigned)': '255'}
         """
         hex_str = self.clean_hex_input(input)
 
@@ -157,7 +243,23 @@ class Hexadecimal:
 
     @handle_exceptions
     def hex_to_morse_code(self, input: str) -> str:
-        """Converts the text a hex string decodes to into morse code."""
+        """Convert the text that a hex string decodes to into Morse code.
+
+        Args:
+            input (str): Hex text.
+
+        Returns:
+            str: Morse code (one space between characters, two between
+                words).
+
+        Raises:
+            ValueError: If the hex is invalid, is not UTF-8 text, or
+                contains a character that has no Morse code.
+
+        Example:
+            >>> Hexadecimal().hex_to_morse_code("4869")
+            '.... ..'
+        """
         return self.morse_code.encode_morse_code(
             input=self.hex_to_ascii(input)
         )
@@ -165,7 +267,28 @@ class Hexadecimal:
 
     @handle_exceptions
     def make_data_dict(self, input: str) -> Dict[str, str]:
-        # Validate once; raises ValueError
+        """Convert hex text to every supported format.
+
+        The input is validated once first. The 'ascii', 'base64' and
+        'binary' rows are produced separately, so odd-length or non-text
+        hex still shows the decimal rows, and a failing row reads '(not
+        available: ...)'.
+
+        Args:
+            input (str): Hex text entered by the user.
+
+        Returns:
+            dict: An ordered mapping with the keys 'Input Type', 'Input
+                Value', 'ascii', 'base64', 'binary', 'Decimal
+                (signed)', and 'Decimal (unsigned)'.
+
+        Raises:
+            ValueError: If the input is empty or contains non-hex characters.
+
+        Example:
+            >>> Hexadecimal().make_data_dict("48656c6c6f")["ascii"]
+            'Hello'
+        """
         self.clean_hex_input(input)
         results = {}
         results["Input Type"] = "Hexadecimal"
@@ -185,6 +308,16 @@ class Hexadecimal:
 
     @handle_exceptions
     def run_hex_convert(self) -> None:
+        """Prompt for hexadecimal text, convert it and print the results.
+
+        Interactive entry point called from the main menu.  A ValueError
+        raised for bad input is not handled here; it propagates to
+        Main.handle_selection, which prints a "Validation Error" message
+        and returns to the menu.
+
+        Returns:
+            None
+        """
         input = Prompt.ask(
             f"\n[white]  [-] Enter the HEX data you want to convert"
         )

@@ -24,11 +24,41 @@ class Ascii:
     )
 
     def __init__(self):
+        """Create the converter and its Morse-code helper.
+
+        Attributes:
+            morse_code (MorseCode): Used to build the Morse code row of the
+                results.
+        """
         self.morse_code = MorseCode()
 
 
     def validate_ascii_input(self, input: str) -> Tuple[bool, str]:
-        """Comprehensive input validation."""
+        r"""Check that a string is plain 7-bit ASCII text.
+
+        Accepts letters, digits, punctuation, space, tab, newline and
+        carriage return.  Rejects empty strings, non-string values,
+        characters above code point 127, and control characters (code
+        points 0-31 other than tab, newline and carriage return, plus
+        DEL / 127).
+
+        Args:
+            input (str): The text to check.
+
+        Returns:
+            Tuple[bool, str]: '(True, "")' if the text is valid.  Otherwise
+            '(False, message)', where the message describes the first three
+            problems found (position and character) and ends with '...' if
+            there are more.
+
+        Example:
+            >>> Ascii().validate_ascii_input("Hello")
+            (True, '')
+            >>> Ascii().validate_ascii_input("")
+            (False, 'Input cannot be empty')
+            >>> Ascii().validate_ascii_input("caf\xe9")[0]
+            False
+        """
         if not isinstance(input, str):
             return False, "Input must be a string"
 
@@ -55,11 +85,30 @@ class Ascii:
 
 
     def sanitize_input(self, input: str, mode: str = "strict") -> str:
-        """Sanitize input based on mode.
+        r"""Clean text so that it contains only ASCII, according to 'mode'.
+
+        This method is not currently called by the program.  Tab, newline
+        and carriage return are always kept.  Note that DEL (127) is treated
+        as printable here.
 
         Args:
-            mode: "strict" (raise), "replace" (swap bad chars), "remove"
-                (delete bad chars)
+            input (str): The text to sanitise.
+            mode (str): 'strict' (default) raises ValueError on the first
+                control or non-ASCII character.  'replace' swaps each
+                offending character for '?'.  'remove' deletes them.
+
+        Returns:
+            str: The sanitised text.
+
+        Raises:
+            ValueError: In strict mode, when a control or non-ASCII character
+                is found.
+
+        Example:
+            >>> Ascii().sanitize_input("caf\xe9", mode="replace")
+            'caf?'
+            >>> Ascii().sanitize_input("caf\xe9", mode="remove")
+            'caf'
         """
         sanitized = []
 
@@ -94,7 +143,21 @@ class Ascii:
 
 
     def ascii_to_base64(self, input: str) -> str:
-        """Convert the ascii input string to base64 string."""
+        """Encode ASCII text as Base64.
+
+        Args:
+            input (str): ASCII text (checked with validate_ascii_input).
+
+        Returns:
+            str: The Base64 text, with '=' padding where needed.
+
+        Raises:
+            ValueError: If the input is empty or is not plain ASCII.
+
+        Example:
+            >>> Ascii().ascii_to_base64("Hello")
+            'SGVsbG8='
+        """
         is_valid, error_msg = self.validate_ascii_input(input)
         if not is_valid:
             raise ValueError(error_msg)
@@ -104,7 +167,21 @@ class Ascii:
 
 
     def ascii_to_base32(self, input: str) -> str:
-        """Converts an ascii string to its base32 encoded representation."""
+        """Encode ASCII text as Base32.
+
+        Args:
+            input (str): ASCII text (checked with validate_ascii_input).
+
+        Returns:
+            str: The Base32 text, with '=' padding where needed.
+
+        Raises:
+            ValueError: If the input is empty or is not plain ASCII.
+
+        Example:
+            >>> Ascii().ascii_to_base32("Hello")
+            'JBSWY3DP'
+        """
         is_valid, error_msg = self.validate_ascii_input(input)
         if not is_valid:
             raise ValueError(error_msg)
@@ -114,7 +191,21 @@ class Ascii:
 
 
     def ascii_to_binary(self, input: str) -> str:
-        """Convert the ascii input string to binary string."""
+        """Convert ASCII text to binary, one 8-bit group per character.
+
+        Args:
+            input (str): ASCII text (checked with validate_ascii_input).
+
+        Returns:
+            str: Space-separated 8-bit binary groups.
+
+        Raises:
+            ValueError: If the input is empty or is not plain ASCII.
+
+        Example:
+            >>> Ascii().ascii_to_binary("Hi")
+            '01001000 01101001'
+        """
         is_valid, error_msg = self.validate_ascii_input(input)
         if not is_valid:
             raise ValueError(error_msg)
@@ -122,7 +213,21 @@ class Ascii:
 
 
     def ascii_to_decimal(self, input: str) -> str:
-        """Convert the ascii input string to decimal string."""
+        """Convert ASCII text to the decimal code of each character.
+
+        Args:
+            input (str): ASCII text (checked with validate_ascii_input).
+
+        Returns:
+            str: Space-separated decimal character codes.
+
+        Raises:
+            ValueError: If the input is empty or is not plain ASCII.
+
+        Example:
+            >>> Ascii().ascii_to_decimal("Hi")
+            '72 105'
+        """
         is_valid, error_msg = self.validate_ascii_input(input)
         if not is_valid:
             raise ValueError(error_msg)
@@ -130,7 +235,21 @@ class Ascii:
 
 
     def ascii_to_hexadecimal(self, input: str) -> str:
-        """Convert the ascii input string to hexadecimal string."""
+        """Convert ASCII text to hexadecimal (two digits per character).
+
+        Args:
+            input (str): ASCII text (checked with validate_ascii_input).
+
+        Returns:
+            str: Space-separated upper-case hex bytes.
+
+        Raises:
+            ValueError: If the input is empty or is not plain ASCII.
+
+        Example:
+            >>> Ascii().ascii_to_hexadecimal("Hi")
+            '48 69'
+        """
         is_valid, error_msg = self.validate_ascii_input(input)
         if not is_valid:
             raise ValueError(error_msg)
@@ -140,7 +259,25 @@ class Ascii:
 
 
     def ascii_to_rot13(self, input: str) -> str:
-        """Convert the ascii input string to rot13 string."""
+        """Apply the ROT13 substitution cipher to ASCII text.
+
+        Letters are rotated 13 places and keep their case; digits,
+        punctuation and whitespace are unchanged.  Applying the function
+        twice returns the original text.
+
+        Args:
+            input (str): ASCII text (checked with validate_ascii_input).
+
+        Returns:
+            str: The ROT13 text.
+
+        Raises:
+            ValueError: If the input is empty or is not plain ASCII.
+
+        Example:
+            >>> Ascii().ascii_to_rot13("Hello")
+            'Uryyb'
+        """
         is_valid, error_msg = self.validate_ascii_input(input)
         if not is_valid:
             raise ValueError(error_msg)
@@ -148,6 +285,29 @@ class Ascii:
 
 
     def make_data_dict(self, input: str) -> Dict[str, str]:
+        """Convert ASCII text to every supported format.
+
+        Args:
+            input (str): The text entered by the user.
+
+        Returns:
+            Dict[str, str]: An ordered mapping with the keys 'Input Type',
+            'Input Value' and 'Validation OK'.  On success it also has
+            'Base64', 'Base32', 'Binary', 'Decimal', 'Hexadecimal',
+            'Rot13', and 'Morse code'.
+
+            If validation fails, 'Validation OK' is False, an 'error' key
+            holds the message, and no conversions are included.  Morse code
+            is converted separately: if the text has a character with no
+            Morse equivalent (for example '#'), only that row reads '(not
+            available: ...)' and the other rows are unaffected.
+
+        Example:
+            >>> Ascii().make_data_dict("Hi")["Hexadecimal"]
+            '48 69'
+            >>> Ascii().make_data_dict("Hi")["Morse code"]
+            '.... ..'
+        """
         results = {}
         results["Input Type"] = "Ascii"
         results["Input Value"] = f"{input}"
@@ -178,6 +338,16 @@ class Ascii:
 
 
     def run_ascii_convert(self):
+        """Prompt for ASCII text, convert it and print the results table.
+
+        Interactive entry point called from the main menu.  make_data_dict
+        reports validation problems inside the table, so the ValueError
+        handler here is a safety net: it prints the error with a hint
+        and returns to the menu.
+
+        Returns:
+            None
+        """
         input = Prompt.ask(
             f"\n[white]  [-] Enter the ASCII data you want to convert"
         )

@@ -20,6 +20,19 @@ class Results:
 
     @staticmethod
     def print_rotation_results(results: str) -> None:
+        """Print the output of the string-rotation (Caesar cipher) option.
+
+        Prints a blue heading followed by the rotated text in khaki.  The
+        text is passed through 'rich.markup.escape' so a character such as
+        '[' in the result is shown literally instead of being read as Rich
+        markup.
+
+        Args:
+            results (str): The rotated string to display.
+
+        Returns:
+            None
+        """
         return c.print(
             "\n  [bold blue]String Rotation Results\n"
             "  -----------------------\n"
@@ -29,6 +42,26 @@ class Results:
 
     @staticmethod
     def print_results_table(results_dict: dict) -> None:
+        """Print a conversion result as a Rich table.
+
+        The first rows come from the metadata keys of 'results_dict':
+        "Input Type" (upper-cased), "Input Value" and, if present,
+        "Validation OK" (green when truthy, red otherwise).  Every other key
+        becomes a row with the key in the Field column and its value in the
+        Value column.  Values go through escape_for_display (control characters
+        become visible escapes, empty values show (empty)) and Rich markup
+        in them is escaped, so user input is always shown literally.
+
+        Args:
+            results_dict (dict): Ordered mapping built by a converter's
+                'make_data_dict'.  "Input Type" and "Input Value" are
+                expected (they default to "Unknown" and an empty value if
+                missing); "Validation OK" is optional.  All other entries
+                are shown in insertion order.
+
+        Returns:
+            None
+        """
         table = Table(
             box=box.ROUNDED,
             title="\nConversion Results",

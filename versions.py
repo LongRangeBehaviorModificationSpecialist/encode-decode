@@ -9,7 +9,16 @@ __description__ = "DATA CONVERTER & ENCODER Utility"
 
 
 def get_version_info() -> dict:
-    """Return complete version information as a dictionary."""
+    """Return the application metadata as a dictionary.
+
+    Returns:
+        dict: Keys 'version', 'author', 'last_updated', 'license', and
+            'description', copied from the module-level constants.
+
+    Example:
+        >>> get_version_info()["version"] == __version__
+        True
+    """
     return {
         "version": __version__,
         "author": __author__,
@@ -20,14 +29,21 @@ def get_version_info() -> dict:
 
 
 def get_version_string(short: bool = False) -> str:
-    """Return formatted version string.
+    """Return a formatted version string.
 
     Args:
-        short: If True, return only version number (e.g., "0.5.6")
-               If False, return full banner (e.g., "DATA CONVERTER v0.5.6")
+        short (bool): If True, return only the version number (for example
+            "0.5.6").  If False (the default), return the full banner (for
+            example "DATA CONVERTER v0.5.6").
 
     Returns:
-        Formatted version string
+        str: The formatted version string.
+
+    Example:
+        >>> get_version_string(short=True) == __version__
+        True
+        >>> get_version_string().startswith("DATA CONVERTER v")
+        True
     """
     if short:
         return __version__

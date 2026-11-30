@@ -15,11 +15,28 @@ class Binary:
     """Utility class for binary conversions."""
 
     def _validate(self, input: str) -> str:
-        """Validates that the input is a non-empty binary string.
+        """Validate a binary string and return it with all whitespace
+        removed.
 
-        Spaces between groups (e.g. "01001000 01101001") are allowed.
+        Groups separated by spaces ("01001000 01101001") are accepted.
+        After the whitespace is removed, the text must be non-empty,
+        contain only '0' and '1', and have a length that is a multiple
+        of 8.
 
-        Returns the cleaned string: only 0 and 1, no spaces.
+        Args:
+            input (str): The binary text entered by the user.
+
+        Returns:
+            str: The cleaned string of '0' and '1' characters.
+
+        Raises:
+            TypeError: If the input is not a string.
+            ValueError: If the input is empty, contains characters other
+                than '0' and '1', or its length is not a multiple of 8.
+
+        Example:
+            >>> Binary()._validate("01001000 01101001")
+            '0100100001101001'
         """
         if not isinstance(input, str):
             raise TypeError("Input must be a string.")
@@ -40,7 +57,21 @@ class Binary:
 
 
     def _to_bytes(self, input: str) -> bytes:
-        """Validate the input and return it as raw bytes."""
+        """Validate a binary string and return the bytes it represents.
+
+        Args:
+            input (str): Binary text (see _validate for the accepted format).
+
+        Returns:
+            bytes: One byte for each group of 8 bits.
+
+        Raises:
+            ValueError: If the input is not valid binary text.
+
+        Example:
+            >>> Binary()._to_bytes("01001000 01101001")
+            b'Hi'
+        """
         clean_binary = self._validate(input=input)
         return bytes(
             int(clean_binary[i : i + 8], 2)
@@ -49,7 +80,24 @@ class Binary:
 
 
     def binary_to_ascii(self, input: str) -> str:
-        """Converts binary string to ascii (UTF-8 text) representation."""
+        """Convert binary text to a string (the bytes are read as UTF-8).
+
+        Because UTF-8 is used, multi-byte characters decode correctly.
+
+        Args:
+            input (str): Binary text.
+
+        Returns:
+            str: The decoded text.
+
+        Raises:
+            ValueError: If the input is not valid binary text, or the
+                bytes are not valid UTF-8 text.
+
+        Example:
+            >>> Binary().binary_to_ascii("01001000 01101001")
+            'Hi'
+        """
         try:
             return self._to_bytes(input).decode("utf-8")
         except UnicodeDecodeError as err:
@@ -57,43 +105,152 @@ class Binary:
 
 
     def binary_to_base64(self, input: str) -> str:
-        """Converts a binary string to base64 string."""
+        """Convert binary text to Base64.
+
+        Args:
+            input (str): Binary text.
+
+        Returns:
+            str: The Base64 encoding of the bytes.
+
+        Raises:
+            ValueError: If the input is not valid binary text.
+
+        Example:
+            >>> Binary().binary_to_base64("01001000 01101001")
+            'SGk='
+        """
         return base64.b64encode(self._to_bytes(input)).decode("utf-8")
 
 
     def binary_to_base32(self, input: str) -> str:
-        """Converts a binary string to base32 string."""
+        """Convert binary text to Base32.
+
+        Args:
+            input (str): Binary text.
+
+        Returns:
+            str: The Base32 encoding of the bytes.
+
+        Raises:
+            ValueError: If the input is not valid binary text.
+
+        Example:
+            >>> Binary().binary_to_base32("01001000 01101001")
+            'JBUQ===='
+        """
         return base64.b32encode(self._to_bytes(input)).decode("ascii")
 
 
-    def binary_to_decimal_int(self, input: str) -> int:
-        """Converts a binary string to a decimal integer (with commas)."""
+    def binary_to_decimal_int(self, input: str) -> str:
+        """Convert binary text to one decimal integer, formatted with commas.
+
+        The whole bit string is read as a single unsigned number, most
+        significant bit first.
+
+        Args:
+            input (str): Binary text.
+
+        Returns:
+            str: The decimal value with thousands separators.
+
+        Raises:
+            ValueError: If the input is not valid binary text.
+
+        Example:
+            >>> Binary().binary_to_decimal_int("01001000 01101001")
+            '18,537'
+        """
         clean_binary = self._validate(input=input)
         return f"{int(clean_binary, 2):,}"
 
 
     def binary_to_decimal_char(self, input: str) -> str:
-        """Converts each 8-bit byte chunk into its individual decimal
-        value and returns them as a single space-seperated string.
+        """Convert each 8-bit group to its own decimal value.
+
+        Args:
+            input (str): Binary text.
+
+        Returns:
+            str: Space-separated decimal byte values (0-255).
+
+        Raises:
+            ValueError: If the input is not valid binary text.
+
+        Example:
+            >>> Binary().binary_to_decimal_char("01001000 01101001")
+            '72 105'
         """
         return " ".join(str(b) for b in self._to_bytes(input))
 
 
     def binary_to_hexadecimal(self, input: str) -> str:
-        """Converts a binary string to a hexadecimal string (per byte)."""
-        # Formatting each byte keeps leading zero bytes ("00 41"), which
-        # converting the whole string to one integer would lose.
+        """Convert binary text to hexadecimal, one two-digit value per byte.
+
+        Each byte is formatted separately, so leading zero bytes are kept.
+
+        Args:
+            input (str): Binary text.
+
+        Returns:
+            str: Space-separated upper-case hex bytes.
+
+        Raises:
+            ValueError: If the input is not valid binary text.
+
+        Example:
+            >>> Binary().binary_to_hexadecimal("0000000001000001")
+            '00 41'
+        """
         return " ".join(f"{b:02X}" for b in self._to_bytes(input))
 
 
     def binary_to_octal(self, input: str) -> str:
-        """Converts a binary string to a octal string."""
+        """Convert binary text to one octal number (no prefix).
+
+        The whole bit string is read as a single unsigned number, so leading
+        zeros are not preserved.
+
+        Args:
+            input (str): Binary text.
+
+        Returns:
+            str: The octal digits.
+
+        Raises:
+            ValueError: If the input is not valid binary text.
+
+        Example:
+            >>> Binary().binary_to_octal("01001000 01101001")
+            '44151'
+        """
         clean_binary = self._validate(input=input)
         return oct(int(clean_binary, 2))[2:]
 
 
     def make_data_dict(self, input: str) -> Dict[str, str]:
-        # Validate once, up front
+        """Convert binary text to every supported format.
+
+        The input is validated once first, so invalid binary raises
+        ValueError before anything is shown.  The 'ascii' row is produced
+        separately: if the bytes are not UTF-8 text, only that row reads
+        '(not available: ...)'.
+
+        Args:
+            input (str): Binary text entered by the user.
+
+        Returns:
+            dict: An ordered mapping with the keys 'Input Type', 'Input
+                Value', 'ascii', 'base64', 'base32', 'decimal (int)',
+                'decimal (char)', 'hexadecimal', and 'octal'.
+
+        Raises:
+            ValueError: If the input is not valid binary text.
+
+        Example:
+            >>> Binary().make_data_dict("01001000 01101001")["ascii"]
+            'Hi'
+        """
         self._validate(input=input)
         results = {}
         results["Input Type"] = "Binary"
@@ -111,6 +268,16 @@ class Binary:
 
 
     def run_binary_convert(self):
+        """Prompt for binary text, convert it and print the results.
+
+        Interactive entry point called from the main menu.  A ValueError
+        raised for bad input is not handled here; it propagates to
+        Main.handle_selection, which prints a "Validation Error" message
+        and returns to the menu.
+
+        Returns:
+            None
+        """
         input = Prompt.ask(
             f"\n[white]  [-] Enter the BINARY data you want to convert"
         )
