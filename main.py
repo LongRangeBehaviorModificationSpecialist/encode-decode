@@ -51,7 +51,7 @@ class Main:
         Loads the AppConfig, copies the version metadata from versions.py,
         creates one instance of every converter class, and builds the
         '_handlers' lookup that maps the handler prefix used in ui/config.py
-        (for example "hexadecimal" in "hexadecimal.run_hex_convert") to
+        (for example 'hexadecimal' in 'hexadecimal.run_hex_convert') to
         the converter object that owns the method.
 
         Attributes:
@@ -59,7 +59,7 @@ class Main:
                 actions.
             'ascii', 'base64', 'binary', 'dec_int', 'dec_str', 'hexadecimal',
             'octal', 'morse_code', and 'rot_str': One instance of each
-            converter class.
+                converter class.
             _handlers (dict): Handler prefix -> converter instance.
         """
         self.config = AppConfig()
@@ -93,15 +93,15 @@ class Main:
 
 
     def _get_handler_by_name(self, handler_name: str) -> Optional[Callable]:
-        """Resolve a "converter.method" handler name to a callable.
+        """Resolve a 'converter.method' handler name to a callable.
 
-        The name comes from MenuItem.handler_name in ui/config.py.  It is
+        The name comes from MenuItem.handler_name in '\ui\config.py'.  It is
         split at the last dot into a converter key (looked up in
         self._handlers) and a method name (looked up on that converter).
 
         Args:
             handler_name (str): Handler name such as
-                "binary.run_binary_convert".
+                'binary.run_binary_convert'.
 
         Returns:
             Optional[Callable]: The bound method, or None if the name has
@@ -196,7 +196,7 @@ class Main:
                 keys.  An unknown entry prints a warning and returns to the
                 menu.
             4. The selected converter's handler is run.  A ValueError (bad
-                user input) prints a "Validation Error" message and returns
+                user input) prints a 'Validation Error' message and returns
                 to the menu without asking to continue.  Any other exception
                 prints the error and its traceback and then falls through to
                 step 5.
@@ -277,7 +277,7 @@ class Main:
 
         Prints an optional separator line, then prompts using the text,
         choices and default defined in AppConfig ('y' / 'n', default 'y').
-        [Ctrl + C] or end-of-input at this prompt is treated as "no".
+        [Ctrl + C] or end-of-input at this prompt is treated as 'no'.
 
         Returns:
             bool: True if the user answered yes (or pressed Enter to accept
@@ -308,8 +308,8 @@ class Main:
         Repeatedly shows the menu, reads a choice and passes it to
         handle_selection.  The loop ends when handle_selection returns False.
         [Ctrl + C] prints an interruption message and the goodbye text, then
-        exits with status 0.  End-of-input (EOF) prints a short message and
-        exits with status 0.
+        exits with status '0'.  End-of-input (EOF) prints a short message and
+        exits with status '0'.
 
         Returns:
             None
