@@ -33,8 +33,8 @@ def get_version_string(short: bool = False) -> str:
 
     Args:
         short (bool): If True, return only the version number (for example
-            "0.5.6").  If False (the default), return the full banner (for
-            example "DATA CONVERTER v0.5.6").
+            '0.5.6').  If False (the default), return the full banner (for
+            example: 'DATA CONVERTER v0.5.6').
 
     Returns:
         str: The formatted version string.
