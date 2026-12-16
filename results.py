@@ -45,8 +45,8 @@ class Results:
         """Print a conversion result as a Rich table.
 
         The first rows come from the metadata keys of 'results_dict':
-        "Input Type" (upper-cased), "Input Value" and, if present,
-        "Validation OK" (green when truthy, red otherwise).  Every other key
+        'Input Type' (upper-cased), 'Input Value' and, if present,
+        'Validation OK' (green when truthy, red otherwise).  Every other key
         becomes a row with the key in the Field column and its value in the
         Value column.  Values go through escape_for_display (control characters
         become visible escapes, empty values show (empty)) and Rich markup
@@ -54,9 +54,9 @@ class Results:
 
         Args:
             results_dict (dict): Ordered mapping built by a converter's
-                'make_data_dict'.  "Input Type" and "Input Value" are
-                expected (they default to "Unknown" and an empty value if
-                missing); "Validation OK" is optional.  All other entries
+                'make_data_dict'.  'Input Type' and 'Input Value' are
+                expected (they default to 'Unknown' and an empty value if
+                missing); 'Validation OK' is optional.  All other entries
                 are shown in insertion order.
 
         Returns:
