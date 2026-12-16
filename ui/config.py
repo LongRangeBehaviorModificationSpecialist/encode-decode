@@ -124,17 +124,17 @@ class AppConfig:
 def _menu_sort_key(key: str):
     """Return a sort key that orders menu keys naturally.
 
-    Numeric keys sort by their numeric value (so "2" comes before "10")
+    Numeric keys sort by their numeric value (so '2' comes before '10')
     and come before non-numeric keys, which sort alphabetically.
 
     Args:
-        key (str): A menu key such as "3" or "A".
+        key (str): A menu key such as '3' or 'A'.
 
     Returns:
         tuple: '(group, number, key)', suitable for 'sorted(..., key=...)'.
 
     Example:
-        >>> sorted(["10", "2", "A", "1"], key=_menu_sort_key)
+        >>> sorted(['10', '2', 'A', '1'], key=_menu_sort_key)
         ['1', '2', '10', 'A']
     """
     return (0, int(key), key) if key.isdigit() else (1, 0, key)
@@ -148,7 +148,7 @@ def get_main_menu_text(config: AppConfig) -> List[str]:
 
     Returns:
         List[str]: One Rich-markup line per menu item, in natural key
-            order, in the form "[white][1] From ASCII".
+            order, in the form '[white][1] From ASCII'.
 
     Example:
         >>> get_main_menu_text(AppConfig())[0]
@@ -171,9 +171,9 @@ def get_help_text(config: AppConfig) -> List[str]:
 
     Returns:
         List[str]: One line per menu item (key, label and description, in
-        natural key order) followed by lines explaining the Q and ? / H
-        commands.  An item without a description shows "No description
-        available."
+        natural key order) followed by lines explaining the 'Q' and '?' /
+        'H' commands.  An item without a description shows 'No description
+        available.'
     """
     lines = []
 
@@ -199,7 +199,7 @@ def get_exit_message(config: AppConfig) -> str:
         str: The formatted message.
 
     Example:
-        >>> "Goodbye" in get_exit_message(AppConfig())
+        >>> 'Goodbye' in get_exit_message(AppConfig())
         True
     """
     return c.print(
